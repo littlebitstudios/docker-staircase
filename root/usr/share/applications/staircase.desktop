@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Staircase
+Comment=Private group messaging over Nostr (Cordn)
+Exec=/usr/bin/staircase
+Icon=staircase
+Type=Application
+Categories=Network;Chat;InstantMessaging;
+StartupWMClass=Staircase

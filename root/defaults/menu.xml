@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+<menu id="root-menu" label="MENU">
+<item label="xterm" icon="/usr/share/icons/hicolor/48x48/apps/xterm.png"><action name="Execute"><command>/usr/bin/xterm</command></action></item>
+<item label="Staircase" icon="/usr/share/icons/hicolor/512x512/apps/staircase.png"><action name="Execute"><command>/usr/bin/staircase</command></action></item>
+</menu>
+</openbox_menu>

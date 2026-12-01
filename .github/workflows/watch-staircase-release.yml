@@ -1,0 +1,70 @@
+name: Watch Staircase releases
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: watch-staircase-release
+  cancel-in-progress: false
+
+permissions:
+  # GITHUB_TOKEN can commit the last-built release to staircase-version.
+  actions: write
+  contents: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    env:
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Compare upstream release with staircase-version
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(curl -fsSL 'https://code.relay.tools/api/v4/projects/opensauce%2Fstaircase/releases?per_page=1' \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["tag_name"].lstrip("v"))')"
+          test -n "$version"
+          current="$(cat staircase-version)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$current" = "$version" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Record new version
+        if: steps.release.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git rebase origin/main
+          printf '%s\n' "$VERSION" > staircase-version
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add staircase-version
+          git commit -m "chore: update Staircase to $VERSION"
+          git push origin HEAD:main
+
+      - name: Rebuild image
+        if: steps.release.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh workflow run docker-publish.yml \
+            --ref main \
+            -f staircase_version="$VERSION"
+          echo "Triggered docker-publish.yml for Staircase $VERSION"
